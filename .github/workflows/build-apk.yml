@@ -15,26 +15,36 @@ jobs:
           java-version: "17"
       - uses: android-actions/setup-android@v4
       - uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: '8.10'
       - name: Descompactar projeto e compilar APK
         run: |
           mkdir -p projeto_extraido
           unzip -q "recorte-2d-29-de-dez-de-2026-10-07-36.zip" -d projeto_extraido
 
-          echo "=== Arquivos encontrados dentro do ZIP ==="
-          find projeto_extraido -maxdepth 3
-
           GRADLE_FILE=$(find projeto_extraido -not -path "*/__MACOSX/*" \( -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "gradlew" \) | head -n 1)
 
           if [ -z "$GRADLE_FILE" ]; then
-            echo "ERRO: Não encontrei projeto Android/Gradle (settings.gradle ou gradlew) dentro do ZIP."
+            echo "ERRO: Não encontrei projeto Android/Gradle dentro do ZIP."
             exit 1
           fi
 
           GRADLE_DIR=$(dirname "$GRADLE_FILE")
-          echo "=== Pasta do projeto: $GRADLE_DIR ==="
           cd "$GRADLE_DIR"
+
+          if [ ! -f "debug.keystore" ]; then
+            echo "=== Criando debug.keystore padrão ==="
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          echo "=== Configuração de assinatura no build.gradle.kts ==="
+          grep -A 20 "signingConfigs" app/build.gradle.kts || true
 
           if [ -f "gradlew" ]; then
             chmod +x gradlew
