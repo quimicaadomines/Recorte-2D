@@ -18,7 +18,7 @@ jobs:
       - name: Descompactar projeto e compilar APK
         run: |
           mkdir -p projeto_extraido
-          unzip -q "recorte-2d-29-de-dez-de-2026-10-07-36.zip" -d projeto_extraido
+          unzip -q "Recorte-2D.zip" -d projeto_extraido
 
           GRADLE_FILE=$(find projeto_extraido -not -path "*/__MACOSX/*" \( -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "gradlew" \) | head -n 1)
 
