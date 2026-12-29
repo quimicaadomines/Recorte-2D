@@ -40,10 +40,11 @@ jobs:
 
           rm -f android/local.properties
           flutter pub get
-          flutter build apk --debug
+          flutter build apk --debug --android-skip-build-dependency-validation
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: recorte-2d-debug
           path: projeto_extraido/**/outputs/apk/debug/*.apk
+          
