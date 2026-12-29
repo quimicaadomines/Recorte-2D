@@ -9,49 +9,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+
       - uses: android-actions/setup-android@v4
-      - uses: gradle/actions/setup-gradle@v6
-      - name: Descompactar projeto e compilar APK
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Descompactar projeto e compilar APK Flutter
         run: |
           mkdir -p projeto_extraido
           unzip -q "Recorte-2D.zip" -d projeto_extraido
 
-          GRADLE_FILE=$(find projeto_extraido -not -path "*/__MACOSX/*" \( -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "gradlew" \) | head -n 1)
+          PUBSPEC_FILE=$(find projeto_extraido -not -path "*/__MACOSX/*" -name "pubspec.yaml" | head -n 1)
 
-          if [ -z "$GRADLE_FILE" ]; then
-            echo "ERRO: Não encontrei projeto Android/Gradle dentro do ZIP."
+          if [ -z "$PUBSPEC_FILE" ]; then
+            echo "ERRO: Não encontrei pubspec.yaml dentro do Recorte-2D.zip."
             exit 1
           fi
 
-          GRADLE_DIR=$(dirname "$GRADLE_FILE")
-          cd "$GRADLE_DIR"
+          PROJECT_DIR=$(dirname "$PUBSPEC_FILE")
+          echo "=== Projeto Flutter encontrado em: $PROJECT_DIR ==="
+          cd "$PROJECT_DIR"
 
-          if [ ! -f "debug.keystore" ]; then
-            echo "=== Criando debug.keystore padrão ==="
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
+          rm -f android/local.properties
+          flutter pub get
+          flutter build apk --debug
 
-          echo "=== Configuração de assinatura no build.gradle.kts ==="
-          grep -A 20 "signingConfigs" app/build.gradle.kts || true
-
-          if [ -f "gradlew" ]; then
-            chmod +x gradlew
-            ./gradlew assembleDebug
-          else
-            gradle assembleDebug
-          fi
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
